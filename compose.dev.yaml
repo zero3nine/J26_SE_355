@@ -1,0 +1,15 @@
+name: j26-se-355-dev
+
+services:
+  test:
+    image: j26-se-355-dev
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    network_mode: none
+    init: true
+    shm_size: 1gb
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

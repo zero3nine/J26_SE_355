@@ -1,0 +1,35 @@
+FROM python:3.14-slim-trixie
+WORKDIR /workspace
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PLAYWRIGHT_BROWSERS_PATH=/opt/playwright \
+    HF_HOME=/opt/huggingface \
+    OMP_NUM_THREADS=1 \
+    STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgomp1 tesseract-ocr \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 developer
+
+COPY requirements-admin.txt requirements-extraction.txt requirements-dev.txt ./
+RUN python -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch \
+    && python -m pip install --no-cache-dir \
+       -r requirements-admin.txt -r requirements-extraction.txt -r requirements-dev.txt \
+    && python -m pip check
+RUN python -m playwright install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY src/extraction/semantic/embedder.py src/extraction/semantic/embedder.py
+RUN install -d -o developer -g developer /opt/huggingface \
+    && chown developer:developer /workspace
+USER developer
+RUN python -c "from src.extraction.semantic.embedder import SemanticEmbedder; SemanticEmbedder()"
+USER root
+RUN python -m pip install --no-cache-dir coverage pyflakes
+USER developer
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+
+COPY --chown=developer:developer . .
+CMD ["sh", "docker/dev-tests.sh"]

@@ -4,6 +4,15 @@ Archived copies of the [XpressJobs sitemap](https://xpress.jobs/sitemap.xml) can
 
 ## Collect from saved sitemaps
 
+Use the [Docker development image](../README.md#development-and-testing-in-docker) to run collection tools without host Python packages. On Linux, mount the historical-import directory and use your host UID so the container can read existing captures and you can read its output. Use `--network none` for an offline shortlist or staging run. Enable network access only for the explicit `--fetch-to` run.
+
+```bash
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  --mount "type=bind,source=$(pwd)/data/raw/historical_imports,target=/history" \
+  j26-se-355-dev python -m tools.collect_xpress_history \
+  /history/2026-11-28-temporal-backfill/evidence/xpress-sitemaps/attempts.jsonl --limit 8
+```
+
 Keep the saved XML files beside a JSONL manifest with `status`, the exact `archive_url`, the local XML basename in `file`, and the file's `sha256`. The collector verifies the hashes and shortlists distinct technical-looking vacancy URLs across capture months. Capture months guide sampling. Staging determines the original posting month.
 
 ```bash

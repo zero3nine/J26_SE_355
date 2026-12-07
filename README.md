@@ -67,21 +67,7 @@ For a Linux host without Docker, install `requirements-dashboard.txt` and run `g
 
 ### Public-app verification
 
-Install `requirements-admin.txt` for this test module, which includes publisher integration against a temporary master database. Running the public preview itself requires only the standard library.
-
-```bash
-python -m unittest discover -s tests -p "test_public_dashboard.py"
-```
-
-For desktop and mobile browser checks, install `requirements-admin.txt` and Chromium. Run both checks from the repository root.
-
-```bash
-python -m playwright install chromium
-python tests/browser_public_dashboard.py
-python tests/browser_admin_theme.py
-```
-
-The public browser suite creates its own temporary publication/server. The admin browser suite uses a temporary project copy and synthetic records to check every module at desktop/phone widths, sampled contrast, keyboard focus, search, CSV download, and collection-mode switching. Neither suite uses the working master database. Both save screenshots under ignored `tmp/dashboard-qa/`. The public application has no Internet-hosted scripts, fonts, chart libraries, or image dependencies.
+The [Docker development workflow](#development-and-testing-in-docker) runs public API and desktop and mobile browser checks. The browser suites use temporary servers and synthetic records.
 
 ## Local research/admin application
 
@@ -160,30 +146,31 @@ If the supplied database already contains jobs and saved skill mentions, open th
 
 After a refresh or restart, open **Collect Data → Reopen a saved batch** and select the batch ID. The app restores the raw records and any matching cleaned files, so you can resume cleaning or publishing to the master. New append operations save the complete combined scope and its parent batch ID. For older historical imports the saved file may contain only the incoming rows. Saved extraction runs are available from the analysis pages after publication to the master.
 
-#### 5. Verify the environment
+## Development and testing in Docker
+
+Build the development image and run the full pytest, unittest, app, and Chromium suites from the repository root.
 
 ```bash
-python -m unittest discover -s tests -p "test_*.py"
-python -m unittest src/test_app.py
+docker compose -f compose.dev.yaml build
+docker compose -f compose.dev.yaml run --rm -T test
 ```
 
-For a focused temporal check:
+The build installs CPU PyTorch, the pinned semantic model, Tesseract, and Chromium. Tests run offline as a non-root user with an ephemeral checkout. The build excludes the working master and raw captures. Rebuild after changing source files. Override the command for a focused run or an interactive shell.
 
 ```bash
-python -m unittest discover -s tests -p "test_temporal_analysis.py"
+docker compose -f compose.dev.yaml run --rm -T test python -m pytest -q tests/test_collect_xpress_history.py
+docker compose -f compose.dev.yaml run --rm test sh
 ```
 
-Install `requirements-dev.txt` after the research requirements for the pytest suite. Run the full suite in a disposable checkout without `data/master_jobs.sqlite3` so tests can write local artifacts without using the working research database. Semantic extraction tests need the pinned model in the local Hugging Face cache for offline verification. On Windows, use `python -X utf8 -m unittest discover -s tests -p "test_*.py"` when redirecting output, because older research CLI messages contain Unicode.
-
-Measure Python statement and branch coverage with the full pytest suite, including tests under `src/`.
+Measure Python statement and branch coverage in the same container so the report can read the collected results.
 
 ```bash
-python -m pip install -r requirements-dev.txt coverage
-python -m coverage run --branch --source=.,pages,src,public_dashboard,tools --omit="tests/*,*/test_*.py,*/__init__.py" -m pytest -q
-python -m coverage report -m
+docker compose -f compose.dev.yaml run --rm -T test sh -c 'python -m coverage run --branch --source=.,pages,src,public_dashboard,tools --omit="tests/*,*/test_*.py,*/__init__.py" -m pytest -q && python -m coverage report -m'
 ```
 
-The coverage report measures the Python test process. The separate Playwright suites exercise browser interactions and run the applications in subprocesses. See the [validation records and remaining release checks](docs/suggestions.md#current-issues).
+See the [validation records and remaining release checks](docs/suggestions.md#current-issues).
+
+## Research/admin application in Docker
 
 ### Run the admin portal with Docker
 

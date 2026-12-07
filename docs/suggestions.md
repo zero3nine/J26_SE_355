@@ -36,7 +36,11 @@ The isolated copy passed 488 pytest checks and 33 subtests, 415 unittest checks,
 
 Both default Linux Compose images built and reached healthy status using synthetic fixtures. Gunicorn served analysis and CSV exports from a read-only publication mount and rejected writes. The lean admin wrote a synthetic import to its separate mount and retained the record after container recreation. A PyPI advisory lookup found no matches for the two installed public Python distributions. The lean admin matched the advisories in the table above. The review did not scan base-image OS packages or verify a hosted HTTPS endpoint, a clean Windows install, or the optional semantic-extraction image.
 
-On Python 3.14.8, a disposable checkout without the tracked master database passed 504 pytest cases and 41 subtests, alongside 431 unittest cases and six app checks. The full Python run measured 63.6% statement and 55.3% branch coverage. The public package reached 92.1% statement and 88.2% branch coverage. The 10 public and seven admin Chromium checks passed. The admin suite needed one isolated rerun after a Streamlit JavaScript module failed to load during the first run. The coverage command is in the [README](../README.md#5-verify-the-environment).
+On Python 3.14.8, a disposable checkout without the tracked master database passed 504 pytest cases and 41 subtests, alongside 431 unittest cases and six app checks. The full Python run measured 63.6% statement and 55.3% branch coverage. The public package reached 92.1% statement and 88.2% branch coverage. The 10 public and seven admin Chromium checks passed. The admin suite needed one isolated rerun after a Streamlit JavaScript module failed to load during the first run. The coverage command is in the [README](../README.md#development-and-testing-in-docker).
+
+### Docker development verification on 2026-12-07
+
+The [Docker development image](../README.md#development-and-testing-in-docker) ran 510 pytest cases and 41 subtests, 437 unittest cases, six app checks, and 17 Chromium browser checks. The pinned semantic model loaded offline and returned 384-dimensional embeddings. The focused XpressJobs tests measured 85% combined statement and branch coverage for the collector and 79% for the stager. The test image includes the tracked benchmark fixtures and excludes the working master and raw captures.
 
 ## Implementation update for the public dashboard
 

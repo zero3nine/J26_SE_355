@@ -40,21 +40,14 @@ Acceptance conditions can be refined when new evidence emerges, but explain mate
 
 For behavioral work, establish a failing acceptance/regression test before implementation and verify that it fails for the intended reason. Implement the smallest sound solution, then run it again. Keep network access mocked, fixtures offline, and databases temporary. Do not exercise imports or publishers against the tracked master as a side effect of verification.
 
-Use the existing isolated interpreter. On Windows, activation is optional; `.venv\Scripts\python.exe` can replace `python`. Run affected tests first, then:
+Use the [Docker development image](../README.md#development-and-testing-in-docker). Run affected tests by overriding the test command, then run the full gate.
 
-```powershell
-python -X utf8 -m unittest discover -s tests -p "test_*.py"
-python -X utf8 -m unittest src/test_app.py
+```bash
+docker compose -f compose.dev.yaml build
+docker compose -f compose.dev.yaml run --rm -T test
 ```
 
-Discovery under `tests/` does not cover every source-local or pytest test. Run those relevant to the changed component. For public dashboard changes, also use:
-
-```powershell
-python -m unittest discover -s tests -p "test_public_dashboard.py"
-python tests/browser_public_dashboard.py
-```
-
-Browser checks apply when dashboard appearance, interactions, or browser contracts change. Capture screenshots for dashboard review. Do not install heavyweight optional tools or run live collection merely to verify a documentation edit. Report missing tools, skips, actual failures, and checks not run accurately.
+The container runs the full pytest and unittest suites, app checks, and the public and admin browser checks. Browser checks apply when dashboard appearance, interactions, or browser contracts change. Capture screenshots for dashboard review. Do not install heavyweight optional tools or run live collection merely to verify a documentation edit. Report missing tools, skips, actual failures, and checks not run accurately.
 
 Historical failures are recorded in [suggestions.md](suggestions.md), including an OCR import failure, a DNS-sensitive validator check, and an unverified Docker build. These are leads for investigation, not current test results or automatic waivers. Reproduce/compare failures safely if they affect the completion decision. A regression introduced by this task blocks completion. An unrelated baseline failure should be documented with evidence and a follow-up; do not repair a teammate's component incidentally. A commit may proceed with a demonstrated unrelated baseline failure when all affected checks and the task's Done when conditions pass; disclose the failure and evidence in the handoff. If a failure's relationship to the change is uncertain, an affected check is unavailable, or an agreed condition requires a fully green suite, report the blocker and obtain explicit acceptance of that specific limitation before committing. Never describe a partial or failing run as a green codebase.
 

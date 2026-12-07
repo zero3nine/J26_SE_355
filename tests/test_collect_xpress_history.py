@@ -1,13 +1,16 @@
 import hashlib
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+from test_xpress_historical import detail
+from tools import collect_xpress_history, stage_xpress_history
 from tools.collect_xpress_history import NoRedirects, collect, fetch_detail, shortlist
-from tools.stage_xpress_history import MAX_RESPONSE_BYTES
-from tools.stage_xpress_history import DETAIL_BASE
+from tools.stage_xpress_history import DETAIL_BASE, MAX_RESPONSE_BYTES
 
 REPLAY_2022 = "https://web.archive.org/web/20220628060323id_/https://xpress.jobs/sitemap.xml"
 REPLAY_2024 = "https://web.archive.org/web/20240410164302id_/https://xpress.jobs/sitemap.xml"
@@ -25,6 +28,15 @@ class XpressCollectionTests(unittest.TestCase):
 
     def capture(self, replay, path):
         return replay, path, hashlib.sha256(path.read_bytes()).hexdigest()
+
+    def manifest(self, *urls):
+        path = self.sitemap("capture.xml", *urls)
+        replay, path, digest = self.capture(REPLAY_2022, path)
+        manifest = self.root / "sitemaps.jsonl"
+        manifest.write_text(json.dumps({
+            "status": 200, "archive_url": replay, "file": path.name, "sha256": digest,
+        }) + "\n")
+        return manifest
 
     def test_shortlist_spreads_captures_and_filters_duplicates_and_unrelated_urls(self):
         first = self.sitemap(
@@ -80,3 +92,34 @@ class XpressCollectionTests(unittest.TestCase):
         self.assertEqual([json.loads(line) for line in (folder / "attempts.jsonl").read_text().splitlines()], attempts)
         with self.assertRaises(FileExistsError):
             collect(rows, folder, fetch=fetch, sleep=sleep)
+
+    def test_cli_dry_run_excludes_known_ids_without_fetching(self):
+        manifest = self.manifest("https://xpress.jobs/jobs/view/12/software-engineer",
+                                 "https://xpress.jobs/jobs/view/13/qa-engineer")
+        known = self.root / "known.txt"
+        known.write_text("12\n")
+        argv = ["collector", str(manifest), "--limit", "2", "--exclude-ids", str(known)]
+        with patch("sys.argv", argv), patch.object(collect_xpress_history, "collect") as live:
+            with redirect_stdout(io.StringIO()) as output:
+                collect_xpress_history.main()
+        live.assert_not_called()
+        self.assertEqual([entry["id"] for entry in json.loads(output.getvalue())], ["13"])
+
+    def test_cli_capture_manifest_is_consumed_by_existing_stager(self):
+        manifest = self.manifest("https://xpress.jobs/jobs/view/188419/software-engineer")
+        folder = self.root / "publisher"
+        fetch = Mock(return_value=(200, detail(createdDate="2021-06-05T07:01:14.647")))
+        capture = collect_xpress_history.collect
+        argv = ["collector", str(manifest), "--limit", "1", "--fetch-to", str(folder)]
+        with patch("sys.argv", argv), patch.object(collect_xpress_history, "collect",
+                                                   side_effect=lambda rows, dest: capture(rows, dest, fetch=fetch)):
+            with redirect_stdout(io.StringIO()):
+                collect_xpress_history.main()
+        fetch.assert_called_once_with("188419")
+
+        staged = self.root / "staged.csv"
+        argv = ["stager", str(staged), str(folder / "attempts.jsonl"), "--as-of", "2026-12-07"]
+        with patch("sys.argv", argv), redirect_stdout(io.StringIO()) as output:
+            stage_xpress_history.main()
+        self.assertEqual(json.loads(output.getvalue())["staged_rows"], 1)
+        self.assertIn("2021-06-05", staged.read_text())

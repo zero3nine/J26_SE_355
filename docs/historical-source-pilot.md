@@ -20,6 +20,12 @@ Reuse the staged publisher details and retained sitemap captures to avoid duplic
 
 The opt-in [expansion collector](xpress-historical-collection.md#collect-from-saved-sitemaps) was exercised on eight additional IDs across eight archived sitemap months. Previous detail attempts and known master vacancy IDs were excluded. Seven returned HTTP 200 and the eighth produced a transport error. The stager accepted five, one per month in August 2021 and July, August, October, and November 2022. Two records were excluded for identity and insufficient text respectively. Restaging the saved manifest produced an identical CSV. The local captures and staged CSV are in `data/raw/historical_imports/2026-12-07-xpress-expansion/`. The subsequent review imported 10 of the 11 staged pilot and expansion ads into the local master. One expansion advert duplicated the normalized text of existing vacancy 104585 and was held. A repeat import on a temporary master skipped all 10 with no new job versions. The matching extraction run predates this import.
 
+### Older backfill and SkillScope publication on 8 December 2026
+
+Three paced batches returned 150 previously untried publisher responses from saved sitemap captures through June 2023. Evidence, location, role, and duplicate checks yielded 97 candidates. Manual review held six more for possible reposts, unclear Sri Lankan scope, or a non-IT role. The remaining 91 were imported into the local master. Their publisher posting dates span 19 January 2021 to 29 May 2023, with 8 ads in 2021, 54 in 2022, and 29 in 2023. Replaying the import against a temporary copy skipped all 91 and added no job versions.
+
+The refreshed local SkillScope snapshot contains 1,671 reviewed Sri Lankan ads, including the prior 10 and all 91 newly imported ads. Both extraction methods completed on the whole cohort, including 63 zero-skill ads. The running dashboard returned snapshot `91ba5f599d7c4a96` and identified it as empirical. Local evidence, the import audit, the cohort manifest, and pre-update database backups are under `data/raw/historical_imports/2026-12-07-xpress-historical-scale/`.
+
 ## University vacancy notices
 
 Four notice documents from three institutions were retrieved over verified HTTPS. They contain five distinct technical role notices or role entries across 2023–2025. These are primary institutional notices and should be analyzed as a separate cohort.
